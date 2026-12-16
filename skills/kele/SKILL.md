@@ -38,7 +38,7 @@ python3 skills/kele/scripts/discover.py || python skills/kele/scripts/discover.p
 
 当前目录不是本仓库时，改为执行本技能目录下的 `scripts/discover.py`，工作目录仍是目标项目。先 `python3`，退出码 127 再用 `python`。
 
-读完 JSON 再往下。此时不要读 `references/`。`project` 区分空项目和老项目。`modules` 六项的值是「已有」「已有（待核对）」或「缺失」。安全或测试是「已有（待核对）」时不能跳过，要按对应 reference 核对底线。`ai_rules` 列出仓库里已有的各 AI 工具规则 md 文件，架构和梳理时按规则瘦身。`hooks` 列出仓库里已有的各宿主钩子配置，架构初始化时据此决定自动补配、询问补配或合并追加。`upstream.guard` 的 `cursor` 或 `claude` 有路径才跑 `/guard`。`upstream` 里还有 grill-with-docs、improve-codebase-architecture、pstack。`pstack.map` 给出 poteto-mode、architect、interrogate、create-verification-skill、maintain-verification-skill、tdd 的路径。
+读完 JSON 再往下。此时不要读 `references/`。`project` 区分空项目和老项目。`modules` 六项的值是「已有」「已有（待核对）」或「缺失」。安全或测试是「已有（待核对）」时不能跳过，要按对应 reference 核对底线。`ai_rules` 列出仓库里已有的各 AI 工具规则 md 文件，架构和梳理时按规则瘦身。`hooks` 列出仓库里已有的各宿主钩子配置，架构初始化时据此决定自动补配、询问补配或合并追加。当前宿主是 Antigravity 时还要看 `antigravity_hook`：只有 `ready` 才算这一家已配好，仓库里另有 `.cursor/hooks.json` 之类不算。`upstream.guard` 的 `cursor` 或 `claude` 有路径才跑 `/guard`。`upstream` 里还有 grill-with-docs、improve-codebase-architecture、pstack。`pstack.map` 给出 poteto-mode、architect、interrogate、create-verification-skill、maintain-verification-skill、tdd 的路径。
 
 `frameworks` 里出现 Angular、Astro、Electron、Expo、Flutter、Next.js、Nuxt、React、React Native、Ray、Svelte、Vue，或仓库里已有 Web 页面入口，视为 Web 前端。iOS、Android、桌面壳和 CLI 不是 Web 前端。纯后端也不是。
 
@@ -66,7 +66,7 @@ python3 skills/kele/scripts/discover.py || python skills/kele/scripts/discover.p
 一次只打开当前这一份。禁止把 `references/` 全部读进上下文。Web 前端且这一步会改页面时，再打开 `references/ui-ux.md`。原生端和 CLI 不打开它。
 
 1. 需求：读 `references/specs.md`。追问规则只在那一份。
-2. 架构：读 `references/architecture.md`。若仓库已有各 AI 工具规则 md 文件，按其中原则立刻删掉看代码就能懂的技术栈介绍、目录结构说明和情绪化警告，只留代码看不出来的隐性信息。交给 dune-init 时，读本技能同级的 `../dune-init/SKILL.md`，不要读工作区 `.agents/skills/dune-init` 里更旧的那份。当前宿主是 Antigravity 时，去注释的钩子只写工作区 `.agents/hooks.json`，不写 `.cursor/hooks.json`。空项目在定型与 dune-init 后自动衔接 `references/hooks-init.md`；老项目架构或梳理时不自动跑 `dune-init` 也不自行 `git init`，缺少 Hooks 护栏时先弹窗询问，未确认不写任何钩子文件，确认后再读。没有正文就停在这一步并说明。
+2. 架构：读 `references/architecture.md`。若仓库已有各 AI 工具规则 md 文件，按其中原则立刻删掉看代码就能懂的技术栈介绍、目录结构说明和情绪化警告，只留代码看不出来的隐性信息。交给 dune-init 时，读本技能同级的 `../dune-init/SKILL.md`，不要读工作区 `.agents/skills/dune-init` 里更旧的那份。当前宿主是 Antigravity 时，去注释的钩子只写工作区 `.agents/hooks.json`，不写 `.cursor/hooks.json`。空项目在定型与 dune-init 后自动衔接 `references/hooks-init.md`；老项目架构或梳理时不自动跑 `dune-init` 也不自行 `git init`，缺少 Hooks 护栏时先弹窗询问，未确认不写任何钩子文件，确认后再读。当前宿主是 Antigravity 且 `antigravity_hook` 不是 `ready` 时，同一张卡片里询问是否只补这一家；确认后按同级 `../dune-init/SKILL.md` 把注释钩子合并进 `.agents/hooks.json`，不删存量注释，再读护栏。没有正文就停在这一步并说明。
 3. 安全：`upstream.guard` 有路径就跑 `/guard`，没有就读 `references/security.md`。
 4. 测试：读 `references/testing.md`。默认不跑 `interrogate`，也不并行拉起多个模型。只有用户这次明确要求审查时，才做一次单模型或轻量审查。超时、配额或任何失败立刻停止审查，用已经拿到的证据收尾。禁止挂起。
 5. 运维：读 `references/ops.md`。

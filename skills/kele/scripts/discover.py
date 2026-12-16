@@ -236,6 +236,7 @@ def scan(root: Path, home: Path | None = None, env: dict | None = None) -> dict:
         },
         "ai_rules": sorted(state["ai_rules"]),
         "hooks": sorted(state["hooks"]),
+        "antigravity_hook": antigravity_hook_status(root),
         "upstream": find_upstream(home, env),
     }
 
@@ -495,6 +496,61 @@ def is_ai_rule(rel: str, name: str) -> bool:
     if rel_lower.startswith(".cursor/rules/") and name.endswith((".md", ".mdc")):
         return True
     return rel_lower.startswith(AI_RULE_MD_DIRS) and name.endswith(".md")
+
+
+def antigravity_hook_status(root: Path) -> str:
+    # 其它宿主的钩子文件不算 Antigravity 已配好
+    path = root / ".agents" / "hooks.json"
+    if not path.is_file():
+        return "missing"
+    data = load_json(path)
+    if not isinstance(data, dict) or not comment_hook_ready(data):
+        return "stale"
+    if not lint_hook_ready(data):
+        return "partial"
+    return "ready"
+
+
+def command_text(node) -> str:
+    if isinstance(node, str):
+        return node
+    if isinstance(node, dict):
+        return " ".join(command_text(value) for value in node.values())
+    if isinstance(node, list):
+        return " ".join(command_text(item) for item in node)
+    return ""
+
+
+def flat_event(value) -> bool:
+    if not isinstance(value, list) or not value:
+        return False
+    for item in value:
+        if isinstance(item, dict) and "hooks" in item and "command" not in item:
+            return False
+    return True
+
+
+def comment_hook_ready(data: dict) -> bool:
+    for event in ("SessionStart", "PreInvocation", "Stop"):
+        if not flat_event(data.get(event)):
+            return False
+    text = command_text([data.get(event) for event in ("SessionStart", "PreInvocation", "Stop")])
+    if "dune_comments.py" in text or "--hook cursor" in text:
+        return False
+    return "check_comments.py" in text and "--hook antigravity" in text
+
+
+def lint_hook_ready(data: dict) -> bool:
+    post = data.get("PostToolUse")
+    if not isinstance(post, list):
+        return False
+    for item in post:
+        if not isinstance(item, dict):
+            continue
+        matcher = item.get("matcher")
+        if isinstance(matcher, str) and "write_file" in matcher and "edit_file" in matcher:
+            return True
+    return False
 
 
 def is_hook_config(path: Path, rel: str, name: str) -> bool:

@@ -130,7 +130,7 @@ test('入口只保留旁路和 plan，引用不超行数', () => {
     assert.ok(physicalLines(join(root, 'skills', 'kele', 'references', name)) <= 80, name);
   }
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(manifest.version, '1.3.6');
+  assert.equal(manifest.version, '1.3.7');
   assert.equal(manifest.files.includes('skills/grill-me/SKILL.md'), false);
   assert.match(manifest.scripts.test, /python3/);
   assert.match(manifest.scripts.test, /\|\| python /);
@@ -306,6 +306,9 @@ test('Hooks 护栏初始化按 3 档触发且符合宿主协议与行数约束',
   assert.match(kele, /`hooks`/);
   assert.match(kele, /空项目在定型与 dune-init 后自动衔接 `references\/hooks-init\.md`/);
   assert.match(kele, /老项目架构或梳理时不自动跑 `dune-init` 也不自行 `git init`/);
+  assert.match(kele, /antigravity_hook/);
+  assert.match(architecture, /antigravity_hook/);
+  assert.match(architecture, /只补这一家/);
   assert.match(architecture, /\*\*空项目初始化\*\*：先按本技能同级的 `\.\.\/dune-init\/SKILL\.md`/);
   assert.match(architecture, /完成后自动读 `references\/hooks-init\.md`/);
   assert.match(architecture, /严禁在询问用户前自动调用 `dune-init`、执行 `git init` 或写入任何钩子文件/);

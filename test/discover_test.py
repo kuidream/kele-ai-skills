@@ -85,6 +85,7 @@ class DiscoverTest(unittest.TestCase):
             self.assertNotIn("grill-me", payload["upstream"])
             self.assertEqual(payload["ai_rules"], [])
             self.assertEqual(payload["hooks"], [])
+            self.assertEqual(payload["antigravity_hook"], "missing")
 
     def test_detects_ai_rule_files_only(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -150,6 +151,53 @@ class DiscoverTest(unittest.TestCase):
                     ".windsurf/hooks.json",
                 ],
             )
+
+
+    def test_antigravity_hook_status_ignores_other_hosts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "proj"
+            cursor = root / ".cursor" / "hooks.json"
+            cursor.parent.mkdir(parents=True)
+            cursor.write_text('{"hooks":{"stop":[{"command":"python scripts/dune_comments.py check --hook cursor"}]}}\n', encoding="utf-8")
+            self.assertEqual(discover.antigravity_hook_status(root), "missing")
+            agents = root / ".agents" / "hooks.json"
+            agents.parent.mkdir()
+            agents.write_text(
+                '{"Stop":[{"command":"python scripts/dune_comments.py check --hook cursor"}]}\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(discover.antigravity_hook_status(root), "stale")
+            agents.write_text(
+                json.dumps(
+                    {
+                        "SessionStart": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}],
+                        "PreInvocation": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}],
+                        "Stop": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(discover.antigravity_hook_status(root), "partial")
+            agents.write_text(
+                json.dumps(
+                    {
+                        "SessionStart": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}],
+                        "PreInvocation": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}],
+                        "Stop": [{"hooks": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}]}],
+                        "PostToolUse": [{"matcher": "write_file|edit_file", "hooks": [{"command": "python lint.py"}]}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(discover.antigravity_hook_status(root), "stale")
+            payload = {
+                "SessionStart": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}],
+                "PreInvocation": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}],
+                "Stop": [{"command": 'python "C:/skills/check_comments.py" --hook antigravity'}],
+                "PostToolUse": [{"matcher": "write_file|edit_file", "hooks": [{"command": "python lint.py"}]}],
+            }
+            agents.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(discover.scan(root)["antigravity_hook"], "ready")
 
 
 if __name__ == "__main__":

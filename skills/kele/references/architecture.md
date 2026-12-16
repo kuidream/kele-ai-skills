@@ -40,6 +40,7 @@ iOS、Android 和桌面壳沿用该平台的官方工程，不改成 Web 前端�
 
 - **空项目初始化**：先按本技能同级的 `../dune-init/SKILL.md` 做无注释、1 个官方 Lint、目录边界守卫（动过的文件能被原语法器再解析且原构建通过，做不到就撤回）。当前宿主是 Antigravity 时，注释钩子写入工作区 `.agents/hooks.json`，不写入 `.cursor/hooks.json`，也不沿用工作区里只挂 Cursor 的旧 dune-init。完成后自动读 `references/hooks-init.md`，确认画皮/骨架目录与真实命令后合并追加当前宿主两层护栏并完成红蓝演练。
 - **老项目架构或梳理**：严禁在询问用户前自动调用 `dune-init`、执行 `git init` 或写入任何钩子文件。若探测结果 `hooks` 为空，先用交互选项卡片询问用户是否一并补配 Hooks 护栏（第一项标注推荐默认）；用户选跳过或不补配则立刻结束，项目目录内不得新增任何钩子配置或脚本；用户明确确认后再读 `references/hooks-init.md`（仅在用户明确点名 `dune-init` 时才运行 `../dune-init/SKILL.md`）。
+- **Antigravity 钩子**：当前宿主是 Antigravity 时，架构步必须检查 `antigravity_hook`。`ready` 才算配好。`missing`、`stale`、`partial` 都先用选项卡片询问是否只补这一家，第一项推荐补上。确认后读同级 `../dune-init/SKILL.md` 的「写完必须检查」，把注释钩子合并进 `.agents/hooks.json`，命令指向技能目录里的 `check_comments.py --hook antigravity`，不要指向 `dune_comments.py` 或 `--hook cursor`。然后读 `references/hooks-init.md`，只合并这一家的两层护栏。不删存量注释，不改其它宿主的钩子，不执行 `git init`。用户选跳过则不写钩子文件。
 
 ## 完成
 
@@ -48,6 +49,6 @@ iOS、Android 和桌面壳沿用该平台的官方工程，不改成 Web 前端�
 - 纯本地脚本和 CLI 的 diff 里没有 Docker Compose，也没有部署手册。
 - 老项目的 diff 里没有整目录搬迁，没有第二份 Lint 配置，没有依赖大版本升级。
 - 仓库里已有的各 AI 工具规则文件已完成瘦身：技术栈介绍、目录结构说明和情绪化警告已删掉，代码看不出来的隐性信息完整保留，未误删非规则文档。
-- 空项目或经用户确认补配护栏的老项目，已按 `references/hooks-init.md` 完成当前宿主两层钩子合并与红蓝演练；选跳过或未要求补配的老项目未执行 `git init`，未调用 `dune-init`，也未写入任何钩子配置或脚本。
+- 空项目或经用户确认补配护栏的老项目，已按 `references/hooks-init.md` 完成当前宿主两层钩子合并与红蓝演练；选跳过或未要求补配的老项目未执行 `git init`，未调用 `dune-init`，也未写入任何钩子配置或脚本。当前宿主是 Antigravity 时，`antigravity_hook` 已是 `ready`，或用户选跳过且钩子文件保持原样。
 
 构建或类型检查失败：撤回这一批，不手工改逻辑绕过报错。
