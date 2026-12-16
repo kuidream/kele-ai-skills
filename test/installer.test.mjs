@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { coreSkills, helpText, mattpocockSkills, packageVersion, pstackSkills, skillRoots } from '../bin/cli.mjs';
+import { coreSkills, helpText, mattpocockSkills, packageVersion, projectHasVendoredSkills, pstackSkills, skillRoots } from '../bin/cli.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -28,6 +29,21 @@ test('技能根目录兼容 CLAUDE_CONFIG_DIR 和 .agents', () => {
   assert.equal(fallback[1], join(home, '.claude', 'skills'));
 });
 
+test('当前目录已有副本时才按项目再装', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kele-skills-'));
+  try {
+    assert.equal(projectHasVendoredSkills(dir), false);
+    const skillDir = join(dir, '.agents', 'skills', 'dune-init');
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(join(skillDir, 'SKILL.md'), '---\nname: dune-init\n---\n');
+    assert.equal(projectHasVendoredSkills(dir), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const cli = readFileSync(join(root, 'bin', 'cli.mjs'), 'utf8');
+  assert.match(cli, /if \(projectHasVendoredSkills\(\)\) await installRepo\(false\)/);
+});
+
 test('帮助文本和安装清单一致', () => {
   const help = helpText();
   const sync = readFileSync(join(root, 'skills', 'kele', 'scripts', 'sync_upstream.py'), 'utf8');
@@ -41,6 +57,8 @@ test('帮助文本和安装清单一致', () => {
   }
   assert.match(help, /--minimal/);
   assert.match(help, /只安装本仓库的 kele 和 dune-init/);
+  assert.match(help, /会装到 Cursor、Claude Code 和 Antigravity/);
+  assert.match(readFileSync(join(root, 'bin', 'cli.mjs'), 'utf8'), /'cursor', 'claude-code', 'antigravity'/);
   assert.match(help, /--with-gstack/);
   assert.match(help, /不输入 \/kele 不会开始/);
   assert.match(help, /改文案、调样式、小修缺陷、改名直接改/);
@@ -112,7 +130,7 @@ test('入口只保留旁路和 plan，引用不超行数', () => {
     assert.ok(physicalLines(join(root, 'skills', 'kele', 'references', name)) <= 80, name);
   }
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(manifest.version, '1.3.5');
+  assert.equal(manifest.version, '1.3.6');
   assert.equal(manifest.files.includes('skills/grill-me/SKILL.md'), false);
   assert.match(manifest.scripts.test, /python3/);
   assert.match(manifest.scripts.test, /\|\| python /);

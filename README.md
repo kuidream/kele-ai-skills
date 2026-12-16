@@ -42,11 +42,13 @@ npx kele-ai --with-gstack
 npx kele-ai update
 ```
 
-会把本仓库和已经装过的上游技能同步到最新版。
+会把本仓库和已经装过的上游技能同步到最新版，并把 `kele`、`dune-init` 重新装到 Cursor、Claude Code 和 Antigravity。当前目录的工作区里如果已经有这两份技能，一并用仓库最新版盖掉。
 
 ## 使用
 
-在 Cursor 或 Claude Code 里输入 `/kele`。后面可以加一句人话，例如 `/kele 只补测试`，也可以不写。它先体检，给你一张短清单，你确认后才动手。
+在 Cursor、Claude Code 或 Antigravity 里输入 `/kele`。后面可以加一句人话，例如 `/kele 只补测试`，也可以不写。它先体检，给你一张短清单，你确认后才动手。
+
+Antigravity 的全局技能在 `~/.gemini/config/skills/`。工作区里已有的 `.agents/skills/dune-init` 会盖过全局那份，在该项目目录执行 `npx kele-ai update` 才会换成仓库最新版。去注释的钩子由这份 `dune-init` 写入项目 `.agents/hooks.json`，不写 `.cursor/hooks.json`。技能更新之后，在项目里点名 `dune-init` 才会把钩子装上。
 
 `/kele 梳理老项目需求`、`/kele 核对需求与代码冲突` 或 `/kele 清理旧需求文档`：只核对需求与代码的差异并落文档，不拉起全量初始化。
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
@@ -13,7 +13,7 @@ const minimal = args.includes('--minimal');
 const withGstack = args.includes('--with-gstack');
 const command = args.find((arg) => !arg.startsWith('-')) ?? 'install';
 
-const agents = ['-a', 'cursor', 'claude-code'];
+const agents = ['-a', 'cursor', 'claude-code', 'antigravity'];
 export const coreSkills = ['kele', 'dune-init'];
 export const mattpocockSkills = ['grill-with-docs', 'improve-codebase-architecture'];
 export const pstackSkills = [
@@ -53,16 +53,33 @@ export function skillRoots(home = homedir(), env = process.env) {
   return [join(home, '.cursor', 'skills'), join(claudeBase, 'skills'), join(home, '.agents', 'skills')];
 }
 
-async function installRepo() {
+const vendoredSkillDirs = [
+  ['.agents', 'skills'],
+  ['.cursor', 'skills'],
+  ['.claude', 'skills'],
+];
+
+export function projectHasVendoredSkills(cwd = process.cwd()) {
+  return vendoredSkillDirs.some((dir) =>
+    coreSkills.some((name) => existsSync(join(cwd, ...dir, name, 'SKILL.md'))),
+  );
+}
+
+async function installRepo(global = true) {
   const code = await runSkills([
     'add',
     'kuidream/kele-ai-skills',
-    '-g',
+    ...(global ? ['-g'] : []),
     '-y',
     ...agents,
     ...skillFlags(coreSkills),
   ]);
   if (code !== 0) process.exit(code);
+}
+
+async function installCore() {
+  await installRepo(true);
+  if (projectHasVendoredSkills()) await installRepo(false);
 }
 
 async function installUpstream(includeGstack) {
@@ -98,7 +115,7 @@ export function helpText() {
   npx kele-ai --minimal       只安装本仓库的 kele 和 dune-init
   npx kele-ai --with-gstack   在默认安装之外再装 gstack 的 guard
   npx kele-ai --all           与默认安装相同
-  npx kele-ai update          更新已安装的技能
+  npx kele-ai update          更新已安装的技能。当前目录已有副本时一并盖掉
   npx kele-ai --version       查看当前版本号
 
 默认会装：
@@ -106,6 +123,8 @@ export function helpText() {
   ${upstream}
 
 不装 gstack，也不安装 grilling。需要 guard 时再加 --with-gstack。这条不运行 gstack 的 setup，也不执行 bun install。
+
+会装到 Cursor、Claude Code 和 Antigravity。Antigravity 的全局技能在 ~/.gemini/config/skills/。当前目录里已有 kele 或 dune-init 时，update 和安装会用仓库最新版盖掉这些副本。
 
 kele 只在输入 /kele 时运行。改文案、调样式、小修缺陷、改名直接改，不出题。Plan 模式或功能开发、重构规划只出改造计划，获批前不改文件。不输入 /kele 不会开始这套流程。dune-init 只在被点名时运行。`;
 }
@@ -133,6 +152,7 @@ async function main() {
     return;
   }
   if (command === 'update') {
+    await installCore();
     const code = await runSkills(['update', '-g', '-y']);
     if (code !== 0) process.exit(code);
     done('update');
@@ -142,7 +162,7 @@ async function main() {
     printHelp();
     process.exit(1);
   }
-  await installRepo();
+  await installCore();
   if (!minimal) await installUpstream(withGstack);
   done('install');
 }

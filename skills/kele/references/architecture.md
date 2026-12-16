@@ -38,7 +38,7 @@ iOS、Android 和桌面壳沿用该平台的官方工程，不改成 Web 前端�
 
 栈和目录边界写进 `docs/adr/` 之后，按空项目与老项目分别处理：
 
-- **空项目初始化**：先按本技能同级的 `../dune-init/SKILL.md` 做无注释、1 个官方 Lint、目录边界守卫（动过的文件能被原语法器再解析且原构建通过，做不到就撤回），完成后自动读 `references/hooks-init.md`，确认画皮/骨架目录与真实命令后合并追加当前宿主两层护栏并完成红蓝演练。
+- **空项目初始化**：先按本技能同级的 `../dune-init/SKILL.md` 做无注释、1 个官方 Lint、目录边界守卫（动过的文件能被原语法器再解析且原构建通过，做不到就撤回）。当前宿主是 Antigravity 时，注释钩子写入工作区 `.agents/hooks.json`，不写入 `.cursor/hooks.json`，也不沿用工作区里只挂 Cursor 的旧 dune-init。完成后自动读 `references/hooks-init.md`，确认画皮/骨架目录与真实命令后合并追加当前宿主两层护栏并完成红蓝演练。
 - **老项目架构或梳理**：严禁在询问用户前自动调用 `dune-init`、执行 `git init` 或写入任何钩子文件。若探测结果 `hooks` 为空，先用交互选项卡片询问用户是否一并补配 Hooks 护栏（第一项标注推荐默认）；用户选跳过或不补配则立刻结束，项目目录内不得新增任何钩子配置或脚本；用户明确确认后再读 `references/hooks-init.md`（仅在用户明确点名 `dune-init` 时才运行 `../dune-init/SKILL.md`）。
 
 ## 完成

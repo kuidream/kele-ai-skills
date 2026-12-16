@@ -86,7 +86,7 @@ disable-model-invocation: true
 - 结束事件到达时还没有记录：只把当前命中记下来并放行，不用整棵工作区里的存量注释开追问。
 - 认不出的事件、被中止的回合、脚本异常：输出 `{}`，退出码 0。
 
-各家结束时的返回不能混用，用错就等于放行。下面按家列出的写法，只在该家真的用到时才套用。Cursor、Claude Code、Codex、Copilot、Gemini、Antigravity、Windsurf 里没用到的不要写。Antigravity 不是 Gemini CLI，不要套 `.gemini/settings.json` 或 `decision: deny`。
+各家结束时的返回不能混用，用错就等于放行。下面按家列出的写法，只在该家真的用到时才套用。Cursor、Claude Code、Codex、Copilot、Gemini、Antigravity、Windsurf 里没用到的不要写。Antigravity 不是 Gemini CLI，不要套 `.gemini/settings.json` 或 `decision: deny`。Antigravity 也不读 `.cursor/hooks.json`。工作区 `.agents/skills/dune-init` 若还把注释检查写进 `.cursor/hooks.json`，以本文件为准。
 
 - Cursor：`.cursor/hooks.json` 的 `stop`、`subagentStop`，再加上面两个记录事件。追问时退出码 0，标准输出 `{"followup_message":"..."}`。非零退出默认放行。
 - Claude Code：`.claude/settings.json` 的 `Stop`、`SubagentStop`，再加两个记录事件。追问时退出码 0，标准输出 `{"decision":"block","reason":"..."}`。不要输出 `continue: false`，那会直接结束。
