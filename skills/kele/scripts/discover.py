@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""扫描当前目录，打印项目现状和本机已安装的上游技能路径。"""
 
 from __future__ import annotations
 
@@ -487,7 +486,6 @@ def is_deploy(rel: str, _name: str) -> bool:
 
 
 def is_ai_rule(rel: str, name: str) -> bool:
-    # 识别主流 AI 工具的项目级规则文件，避免把 README、业务文档或 PR 模板纳入清理范围
     if name in AI_RULE_FILES:
         return True
     rel_lower = rel.lower()
@@ -499,7 +497,6 @@ def is_ai_rule(rel: str, name: str) -> bool:
 
 
 def antigravity_hook_status(root: Path) -> str:
-    # 其它宿主的钩子文件不算 Antigravity 已配好
     path = root / ".agents" / "hooks.json"
     if not path.is_file():
         return "missing"
@@ -554,7 +551,6 @@ def lint_hook_ready(data: dict) -> bool:
 
 
 def is_hook_config(path: Path, rel: str, name: str) -> bool:
-    # 识别主流宿主钩子配置；settings.json 类文件仅在实际包含非空 hooks 字段时计入
     rel_lower = rel.lower()
     if rel_lower in HOOK_CONFIG_FILES:
         return True

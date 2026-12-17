@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""安装或更新精选的轻量上游技能。只使用 Python 标准库。"""
 
 from __future__ import annotations
 

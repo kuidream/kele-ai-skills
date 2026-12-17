@@ -130,7 +130,7 @@ test('入口只保留旁路和 plan，引用不超行数', () => {
     assert.ok(physicalLines(join(root, 'skills', 'kele', 'references', name)) <= 80, name);
   }
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(manifest.version, '1.3.7');
+  assert.equal(manifest.version, '1.3.8');
   assert.equal(manifest.files.includes('skills/grill-me/SKILL.md'), false);
   assert.match(manifest.scripts.test, /python3/);
   assert.match(manifest.scripts.test, /\|\| python /);
@@ -334,6 +334,9 @@ test('Hooks 护栏初始化按 3 档触发且符合宿主协议与行数约束',
   assert.match(dune, /\.agents\/hooks\.json/);
   assert.match(dune, /\{"decision":"continue","reason":"\.\.\."\}/);
   assert.match(dune, /Antigravity 不是 Gemini CLI/);
+  assert.match(dune, /\.agents\/skills\//);
+  assert.match(dune, /\.cursor\/skills\//);
+  assert.match(dune, /\.claude\/skills\//);
   assert.match(hooks, /禁止输出 `continue: false`/);
   assert.match(hooks, /Hooks 不做事前高危命令拦截（交给宿主原生审批），也不做任何密钥、私钥、凭据或 `\.env` 检查/);
   assert.match(hooks, /必须排除钩子脚本自身目录/);

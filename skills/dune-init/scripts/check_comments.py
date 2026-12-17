@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""检查新增注释。
-
-不带参数时看 git diff 的新增行和未跟踪源文件。
---pre-commit 只看暂存区。
---hook 只追问本轮新出现的命中，同一条只发一次。
-"""
 
 from __future__ import annotations
 
@@ -45,6 +39,7 @@ SLASH_EXT = {
 JSX_EXT = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"}
 SOURCE_EXT = HASH_EXT | SLASH_EXT
 SKIP_PARTS = {"node_modules", "__pycache__", "dist", "build", "vendor", ".git"}
+SKIP_PREFIXES = (".agents/skills/", ".cursor/skills/", ".claude/skills/")
 
 
 def main() -> int:
@@ -239,7 +234,6 @@ def trailing_comment(line: str, ext: str) -> bool:
 
 
 def can_start_regex(line: str, index: int) -> bool:
-    # 依据前一个非空字符或关键字区分 JS/TS 正则字面量与除法运算符
     pos = index - 1
     while pos >= 0 and line[pos].isspace():
         pos -= 1
@@ -257,7 +251,6 @@ def can_start_regex(line: str, index: int) -> bool:
 
 
 def consume_regex(line: str, start: int) -> int:
-    # 扫描正则字面量 /.../，跳过转义序列与字符类 [...] 内的 /，避免 \/ 与闭合 / 拼出 // 被误判
     index = start + 1
     in_class = False
     while index < len(line):
@@ -360,7 +353,13 @@ def untracked() -> list[str]:
 
 
 def skipped(path: str) -> bool:
-    parts = path.replace("\\", "/").split("/")
+    rel = path.replace("\\", "/")
+    while rel.startswith("./"):
+        rel = rel[2:]
+    wrapped = "/" + rel.lstrip("/")
+    if any(("/" + prefix) in wrapped for prefix in SKIP_PREFIXES):
+        return True
+    parts = rel.split("/")
     return any(part in SKIP_PARTS for part in parts)
 
 
@@ -518,7 +517,6 @@ def drop_ignored(hits: list[tuple[str, int, str]]) -> list[tuple[str, int, str]]
 def ignored_paths(paths: list[str]) -> set[str]:
     if not paths:
         return set()
-    # 使用 -z 与字节流交互，避免 Windows 下 text 模式写入 \r\n 导致 git check-ignore 失配，同时兼容特殊字符路径
     try:
         result = subprocess.run(
             ["git", "check-ignore", "--no-index", "-z", "--stdin"],

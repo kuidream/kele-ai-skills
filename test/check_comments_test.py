@@ -1,8 +1,11 @@
+import ast
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import tokenize
 import unittest
 from pathlib import Path
 
@@ -372,6 +375,60 @@ class CheckCommentsTest(unittest.TestCase):
             self.assertIn("real_comments.js:1:", output)
             self.assertIn("real_comments.js:2:", output)
             self.assertIn("real_comments.js:3:", output)
+
+    def test_skips_vendored_skill_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            init_repo(repo)
+            vendored = [
+                repo / ".agents" / "skills" / "kele" / "scripts" / "discover.py",
+                repo / ".cursor" / "skills" / "dune-init" / "scripts" / "check_comments.py",
+                repo / ".claude" / "skills" / "kele" / "scripts" / "sync_upstream.py",
+            ]
+            for file_path in vendored:
+                file_path.parent.mkdir(parents=True, exist_ok=True)
+                file_path.write_text('"""doc"""\n# note\nx = 1\n', encoding="utf-8")
+            (repo / "skills").mkdir(parents=True, exist_ok=True)
+            (repo / "skills" / "app.py").write_text("# real comment\nx = 1\n", encoding="utf-8")
+            result = run_script(repo)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("skills/app.py:1:", result.stdout)
+            for name in (".agents/skills/", ".cursor/skills/", ".claude/skills/"):
+                self.assertNotIn(name, result.stdout)
+            run_git(repo, "add", ".agents", ".cursor", ".claude")
+            staged = run_script(repo, "--pre-commit")
+            self.assertEqual(staged.returncode, 0, staged.stdout + staged.stderr)
+            self.assertEqual(staged.stdout, "")
+            run_git(repo, "commit", "-m", "vendor skills")
+            started = run_script(repo, "--hook", "antigravity", payload=ag_payload("SessionStart"))
+            self.assertEqual(json.loads(started.stdout), {})
+            vendored[0].write_text('"""doc"""\n# updated upstream note\nx = 2\n', encoding="utf-8")
+            stopped = run_script(repo, "--hook", "antigravity", payload=ag_payload("Stop"))
+            self.assertEqual(json.loads(stopped.stdout), {}, stopped.stdout)
+
+    def test_bundled_skill_scripts_have_no_deletable_comments(self):
+        bundled = [
+            ROOT / "skills" / "dune-init" / "scripts" / "check_comments.py",
+            ROOT / "skills" / "kele" / "scripts" / "discover.py",
+            ROOT / "skills" / "kele" / "scripts" / "sync_upstream.py",
+        ]
+        for script in bundled:
+            source = script.read_text(encoding="utf-8")
+            comment_lines = []
+            for tok in tokenize.generate_tokens(io.StringIO(source).readline):
+                if tok.type == tokenize.COMMENT and not tok.string.startswith("#!"):
+                    comment_lines.append((tok.start[0], tok.string))
+            tree = ast.parse(source)
+            doc_lines = []
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Expr)
+                    and isinstance(getattr(node, "value", None), ast.Constant)
+                    and isinstance(node.value.value, str)
+                ):
+                    doc_lines.append(node.lineno)
+            self.assertEqual(comment_lines, [], f"{script} has comments: {comment_lines}")
+            self.assertEqual(doc_lines, [], f"{script} has standalone strings: {doc_lines}")
 
 
 if __name__ == "__main__":
